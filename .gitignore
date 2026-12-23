@@ -1,0 +1,56 @@
+# Dependencias
+node_modules/
+.pnp
+.pnp.js
+
+# Compilación y caché de Next.js / TypeScript
+.next/
+out/
+build/
+dist/
+*.tsbuildinfo
+next-env.d.ts
+
+# Variables de entorno y secretos (NUNCA subir a GitHub)
+.env
+.env.*
+!.env.example
+
+# Supabase (archivos locales y temporales del CLI)
+supabase/.temp/
+supabase/.branches/
+
+# Audios y PDFs de prueba locales (para no subir grabaciones ni documentos generados)
+*.mp3
+*.m4a
+*.wav
+*.webm
+*.ogg
+*.pdf
+tmp/
+temp/
+
+# Logs y depuración
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+*.log
+
+# Testing y cobertura
+coverage/
+.playwright/
+test-results/
+
+# Despliegue (Vercel)
+.vercel/
+
+# Sistema operativo y editores
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/*
+!.vscode/extensions.json
+.idea/
+*.swp
+*.swo
