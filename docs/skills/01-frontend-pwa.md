@@ -18,3 +18,8 @@ Estás desarrollando un Micro-SaaS PWA para autónomos de gremios en España (fo
 - No uses `any` en TypeScript; define tipos compartidos para `Profile`, `Client`, `Document` y `DocumentItem`.
 - Mantén los componentes pequeños y enfocados en una sola tarea.
 - Nunca pongas llamadas a APIs externas (OpenAI, Groq) ni claves privadas en Client Components.
+
+## Base Visual (MVP)
+- Estética limpia, profesional y de alto contraste, pensada para uso en movilidad/obra (*mobile-first*).
+- Paleta base: fondo `#F8FAFC`, tarjetas `#FFFFFF`, texto principal `#0F172A`, color primario `#2563EB` (botones principales y botón de grabar), éxito `#16A34A`, error `#DC2626`.
+- Logo temporal: texto en negrita con el nombre de la app; no bloquear desarrollo por assets gráficos definitivos.
