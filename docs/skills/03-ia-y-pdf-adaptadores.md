@@ -19,3 +19,10 @@ Ninguna pantalla ni Server Action puede importar directamente el SDK de OpenAI, 
 - Recibe únicamente un `DocumentDetailDTO` ya calculado y validado (nunca hace queries a base de datos).
 - Separa el **diseño visual** (`quote-template.tsx`) de la **exportación/compartición** (`share-pdf.ts`).
 - Implementa la **Web Share API** (`navigator.share({ files: [pdfFile] })`) con fallback automático a descarga directa si el navegador no soporta compartir archivos.
+
+## Proveedor de IA (MVP a coste 0 €)
+- Proveedor principal: **Groq** (`GROQ_API_KEY`) mediante su API compatible con OpenAI (`https://api.groq.com/openai/v1`).
+- **Transcripción (Voz → Texto):** `whisper-large-v3-turbo` (o `whisper-large-v3`).
+- **Extracción estructurada (Texto → JSON):** modelo Llama en Groq con salida JSON validada estrictamente con **Zod**.
+- **Adaptador Mock:** mantener un `mock-ai.adapter.ts` seleccionable por variable de entorno (`AI_PROVIDER=mock|groq`) para pruebas locales sin gastar cuota.
+- **Patrón Adaptador obligatorio:** el resto de la app nunca importa el SDK ni la URL de Groq directamente; solo consume la interfaz interna en `src/lib/ai/`.
