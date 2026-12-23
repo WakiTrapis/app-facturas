@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { quoteSchema, type QuoteInput, type QuoteItem } from "../schemas/quote";
+import { documentTypeSchema, quoteSchema, type QuoteInput, type QuoteItem } from "../schemas/quote";
 import { calculateQuoteTotals } from "../services/calculate-totals";
 
 const emptyItem = (): QuoteItem => ({
@@ -14,11 +14,12 @@ export function QuoteEditor({ initial, onSave }: {
   onSave: (quote: QuoteInput) => Promise<{ ok: boolean; message: string }>;
 }) {
   const [quote, setQuote] = useState<QuoteInput>(initial ?? {
-    clientName: "", clientEmail: "", clientPhone: "", clientAddress: "",
+    documentType: "quote", clientName: "", clientEmail: "", clientPhone: "", clientAddress: "",
     notes: "", vatRate: 21, items: [emptyItem()],
   });
   const [message, setMessage] = useState("");
   const [pending, setPending] = useState(false);
+  const isWorkOrder = quote.documentType === "work_order";
   const totals = calculateQuoteTotals(quote.items, quote.vatRate);
 
   function updateItem(index: number, patch: Partial<QuoteItem>) {
@@ -48,6 +49,17 @@ export function QuoteEditor({ initial, onSave }: {
 
   return (
     <form onSubmit={save} className="grid gap-5">
+      <label className="grid gap-1">
+        Tipo de documento
+        <select className="rounded-lg border p-3" value={quote.documentType}
+          onChange={event => {
+            const parsed = documentTypeSchema.safeParse(event.target.value);
+            if (parsed.success) setQuote({ ...quote, documentType: parsed.data });
+          }}>
+          <option value="quote">Presupuesto</option>
+          <option value="work_order">Parte de trabajo</option>
+        </select>
+      </label>
       <fieldset className="grid gap-3 rounded-xl bg-white p-4">
         <legend className="font-bold">Datos del cliente</legend>
         {([
@@ -61,6 +73,22 @@ export function QuoteEditor({ initial, onSave }: {
           </label>
         ))}
       </fieldset>
+      {isWorkOrder && (
+        <fieldset className="grid gap-3 rounded-xl bg-white p-4">
+          <legend className="font-bold">Datos de intervención</legend>
+          <label className="grid gap-1">Fecha de intervención
+            <input type="date" className="rounded-lg border p-3" value={quote.interventionDate ?? ""}
+              onChange={event => setQuote({ ...quote, interventionDate: event.target.value })} />
+          </label>
+          <label className="grid gap-1">Técnico / operario
+            <input className="rounded-lg border p-3" value={quote.technician ?? ""}
+              onChange={event => setQuote({ ...quote, technician: event.target.value })} />
+          </label>
+        </fieldset>
+      )}
+      <h2 className="text-lg font-bold">
+        {isWorkOrder ? "Trabajos realizados / materiales empleados" : "Conceptos del presupuesto"}
+      </h2>
       {quote.items.map((item, index) => (
         <fieldset key={index} className="grid gap-3 rounded-xl bg-white p-4">
           <legend className="font-bold">Línea {index + 1}</legend>
@@ -81,12 +109,15 @@ export function QuoteEditor({ initial, onSave }: {
             </select>
           </label>
           {([
-            ["quantity", "Cantidad"], ["unitPrice", "Precio unitario (€)"],
+            ["quantity", isWorkOrder ? "Horas o unidades" : "Cantidad"], ["unitPrice", isWorkOrder ? "Precio unitario (€), opcional" : "Precio unitario (€)"],
           ] as const).map(([field, label]) => (
             <label key={field} className="grid gap-1">{label}
               <input className="rounded-lg border p-3" type="number" step="any"
                 min={field === "quantity" ? 0.000001 : 0} value={Number.isFinite(item[field]) ? item[field] : ""}
-                onChange={event => updateItem(index, { [field]: event.target.valueAsNumber })} />
+                onChange={event => updateItem(index, {
+                  [field]: isWorkOrder && field === "unitPrice" && event.target.value === ""
+                    ? 0 : event.target.valueAsNumber,
+                })} />
             </label>
           ))}
           <button type="button" disabled={quote.items.length === 1}
@@ -98,10 +129,12 @@ export function QuoteEditor({ initial, onSave }: {
       ))}
       <button type="button" className="min-h-12 rounded-lg border"
         onClick={() => setQuote({ ...quote, items: [...quote.items, emptyItem()] })}>Añadir línea</button>
-      <label className="grid gap-1">Observaciones
-        <textarea className="rounded-lg border p-3" value={quote.notes ?? ""}
+      <label className={isWorkOrder ? "grid gap-2 rounded-xl bg-white p-4 font-semibold" : "grid gap-1"}>
+        {isWorkOrder ? "Observaciones técnicas / incidencias" : "Condiciones y observaciones"}
+        <textarea className="rounded-lg border p-3" rows={isWorkOrder ? 6 : 3} value={quote.notes ?? ""}
           onChange={event => setQuote({ ...quote, notes: event.target.value })} />
       </label>
+      {(!isWorkOrder || totals.total !== 0) && <>
       <label className="grid gap-1">IVA
         <select className="rounded-lg border p-3" value={quote.vatRate}
           onChange={event => setQuote({ ...quote, vatRate: event.target.value === "10" ? 10 : 21 })}>
@@ -113,8 +146,9 @@ export function QuoteEditor({ initial, onSave }: {
         <div>IVA {money.format(totals.vatAmount)}</div>
         <div className="font-bold">Total {money.format(totals.total)}</div>
       </dl>
+      </>}
       <button disabled={pending} className="min-h-12 rounded-lg bg-blue-600 text-white" type="submit">
-        {pending ? "Guardando…" : "Guardar presupuesto"}
+        {pending ? "Guardando…" : quote.documentType === "work_order" ? "Guardar parte" : "Guardar presupuesto"}
       </button>
       <p role="status">{message}</p>
     </form>

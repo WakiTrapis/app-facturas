@@ -6,10 +6,13 @@ import type { User } from "@supabase/supabase-js";
 import { supabase } from "@/lib/supabase/client";
 import { QuoteEditor } from "@/features/quotes/components/quote-editor";
 import { calculateQuoteTotals } from "@/features/quotes/services/calculate-totals";
-import type { QuoteInput, QuoteItem } from "@/features/quotes/schemas/quote";
+import { documentTypeSchema, type DocumentType, type QuoteInput, type QuoteItem } from "@/features/quotes/schemas/quote";
 
 type QuoteRow = {
   id: string;
+  doc_type: DocumentType | null;
+  intervention_date: string | null;
+  technician: string | null;
   client_name: string;
   client_email: string | null;
   client_phone: string | null;
@@ -36,6 +39,7 @@ const money = new Intl.NumberFormat("es-ES", {
 });
 
 const emptyQuote = (vatRate: 21 | 10): QuoteInput => ({
+  documentType: "quote",
   clientName: "",
   clientEmail: "",
   clientPhone: "",
@@ -59,14 +63,14 @@ export default function PresupuestosPage() {
   const [quotes, setQuotes] = useState<QuoteRow[]>([]);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editorInitial, setEditorInitial] = useState<QuoteInput | null>(null);
-  const [editorKey, setEditorKey] = useState("closed");
+  const [editorKey, setEditorKey] = useState(0);
   const [error, setError] = useState("");
 
   async function fetchQuotes(userId: string) {
     const { data, error: fetchError } = await supabase
       .from("quotes")
       .select(
-        "id, client_name, client_email, client_phone, client_address, notes, vat_rate, subtotal, vat_amount, total, updated_at"
+        "id, doc_type, intervention_date, technician, client_name, client_email, client_phone, client_address, notes, vat_rate, subtotal, vat_amount, total, updated_at"
       )
       .eq("user_id", userId)
       .order("updated_at", { ascending: false });
@@ -108,7 +112,7 @@ export default function PresupuestosPage() {
     setError("");
     setEditingId(null);
     setEditorInitial(emptyQuote(defaultVat));
-    setEditorKey(`new-${Date.now()}`);
+    setEditorKey(key => key + 1);
   }
 
   async function openQuote(row: QuoteRow) {
@@ -135,6 +139,9 @@ export default function PresupuestosPage() {
 
     setEditingId(row.id);
     setEditorInitial({
+      documentType: documentTypeSchema.catch("quote").parse(row.doc_type),
+      interventionDate: row.intervention_date ?? "",
+      technician: row.technician ?? "",
       clientName: row.client_name,
       clientEmail: row.client_email ?? "",
       clientPhone: row.client_phone ?? "",
@@ -146,7 +153,7 @@ export default function PresupuestosPage() {
           ? mappedItems
           : emptyQuote(row.vat_rate === 10 ? 10 : 21).items,
     });
-    setEditorKey(`edit-${row.id}-${Date.now()}`);
+    setEditorKey(key => key + 1);
   }
 
   async function handleSave(
@@ -159,6 +166,9 @@ export default function PresupuestosPage() {
     const totals = calculateQuoteTotals(quote.items, quote.vatRate);
     const quotePayload = {
       user_id: user.id,
+      doc_type: quote.documentType,
+      intervention_date: quote.documentType === "work_order" ? quote.interventionDate || null : null,
+      technician: quote.documentType === "work_order" ? quote.technician || null : null,
       client_name: quote.clientName,
       client_email: quote.clientEmail ?? "",
       client_phone: quote.clientPhone ?? "",
@@ -233,7 +243,7 @@ export default function PresupuestosPage() {
     }
 
     await fetchQuotes(user.id);
-    return { ok: true, message: "Presupuesto guardado correctamente." };
+      return { ok: true, message: "Documento guardado correctamente." };
   }
 
   if (loading) {
@@ -295,7 +305,7 @@ export default function PresupuestosPage() {
             onClick={startNewQuote}
             className="min-h-12 rounded-lg bg-blue-600 px-4 font-semibold text-white"
           >
-            + Nuevo presupuesto
+            + Nuevo documento
           </button>
 
           {quotes.length === 0 ? (
@@ -310,10 +320,16 @@ export default function PresupuestosPage() {
                   className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-4"
                 >
                   <div>
+                    <span className={row.doc_type === "work_order"
+                      ? "rounded-full bg-emerald-100 px-2 py-1 text-xs font-semibold text-emerald-800"
+                      : "rounded-full bg-blue-100 px-2 py-1 text-xs font-semibold text-blue-800"}>
+                      {row.doc_type === "work_order" ? "Parte" : "Presupuesto"}
+                    </span>
                     <p className="font-semibold">{row.client_name}</p>
                     <p className="text-sm text-slate-600">
-                      Total: {money.format(Number(row.total))} (IVA{" "}
-                      {row.vat_rate}%)
+                      {row.doc_type === "work_order" && Number(row.total) === 0
+                        ? "Parte sin valorar"
+                        : `Total: ${money.format(Number(row.total))} (IVA ${row.vat_rate}%)`}
                     </p>
                   </div>
                   <button
