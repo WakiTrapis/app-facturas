@@ -5,6 +5,7 @@ import Link from "next/link";
 import type { User } from "@supabase/supabase-js";
 import { supabase } from "@/lib/supabase/client";
 import { QuoteEditor } from "@/features/quotes/components/quote-editor";
+import { VoiceCapture } from "@/features/voice/components/voice-capture";
 import { calculateQuoteTotals } from "@/features/quotes/services/calculate-totals";
 import { documentTypeSchema, type DocumentType, type QuoteInput, type QuoteItem } from "@/features/quotes/schemas/quote";
 
@@ -300,6 +301,7 @@ export default function PresupuestosPage() {
         </section>
       ) : (
         <section className="grid gap-4">
+          <VoiceCapture />
           <button
             type="button"
             onClick={startNewQuote}
